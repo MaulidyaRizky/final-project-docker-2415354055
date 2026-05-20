@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Wadah untuk aplikasi Node.js kita
+  web_app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: app_container
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=${PORT}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+    depends_on:
+      db_container:
+        condition: service_healthy
+    networks:
+      - network_praktikum
+
+  # Wadah untuk database MySQL
+  db_container:
+    image: mysql:8.0
+    container_name: mysql_container
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    volumes:
+      - volume_data_db:/var/lib/mysql
+    networks:
+      - network_praktikum
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# Membuat volume agar data di database tidak hilang saat container dimatikan
+volumes:
+  volume_data_db:
+
+# Membuat jaringan internal agar antar container bisa saling mengobrol
+networks:
+  network_praktikum:
+    driver: bridge
